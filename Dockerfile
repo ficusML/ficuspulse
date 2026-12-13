@@ -11,7 +11,13 @@ FROM python:3.13-slim-bookworm
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY requirements.lock ./
-RUN pip install --no-cache-dir -r requirements.lock && python -m playwright install --with-deps chromium && rm -rf /var/lib/apt/lists/* && useradd --create-home --uid 10001 ficuspulse
+# Playwright needs libatomic to start its bundled Node.js before installing Chromium.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && pip install --no-cache-dir -r requirements.lock \
+    && python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 ficuspulse
 COPY apps/ ./apps/
 COPY packages/ ./packages/
 COPY deploy/ ./deploy/
