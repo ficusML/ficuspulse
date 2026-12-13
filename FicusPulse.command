@@ -3,8 +3,6 @@ set -eu
 cd "${0:A:h}"
 if [[ -x .venv/bin/python ]]; then
   py=.venv/bin/python
-elif [[ -x ../../work/venv/bin/python ]]; then
-  py=../../work/venv/bin/python
 else
   echo "Follow the Python setup in README.md first."
   exit 1

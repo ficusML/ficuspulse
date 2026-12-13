@@ -14,3 +14,13 @@ dist/
 playwright-report/
 test-results/
 apps/web/public/rum.js
+*.sqlite
+*.sqlite3
+*.sqlite*-shm
+*.sqlite*-wal
+*.backup
+*.dump
+*.pem
+*.key
+.coverage
+htmlcov/

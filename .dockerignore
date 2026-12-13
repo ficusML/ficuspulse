@@ -9,3 +9,14 @@
 .ruff_cache
 tests
 docs
+**/*.db*
+**/.env*
+**/*.sqlite*
+**/*.backup
+**/*.dump
+**/*.pem
+**/*.key
+**/*.log
+**/.DS_Store
+playwright-report
+test-results
