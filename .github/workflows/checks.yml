@@ -1,0 +1,37 @@
+name: FicusPulse checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: smoke
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:test_only@localhost:5432/smoke
+      RUN_BROWSER_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: apps/web
+      - run: pip install -r requirements.lock
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q
+      - run: alembic upgrade head && alembic check
+      - run: python tests/smoke.py
+      - run: python manage.py init && docker compose config --quiet
+      - run: docker build -t ficuspulse:ci .

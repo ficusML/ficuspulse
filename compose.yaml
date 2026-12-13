@@ -1,0 +1,52 @@
+name: ficuspulse
+x-service: &base
+  image: ficuspulse:local
+  build: .
+  restart: unless-stopped
+  init: true
+x-db: &db
+  DATABASE_URL: postgresql+psycopg://ficuspulse:${POSTGRES_PASSWORD:?Run python manage.py init}@db:5432/ficuspulse
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ficuspulse
+      POSTGRES_USER: ficuspulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ficuspulse -d ficuspulse"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *base
+    restart: "no"
+    command: ["alembic","upgrade","head"]
+    environment: *db
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *base
+    ports:
+      - "127.0.0.1:8410:8000"
+    environment:
+      <<: *db
+      FICUSPULSE_SETUP_KEY: ${FICUSPULSE_SETUP_KEY:?Set FICUSPULSE_SETUP_KEY in .env}
+      SECURE_COOKIE: ${SECURE_COOKIE:-0}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  worker:
+    <<: *base
+    shm_size: 1gb
+    command: ["python", "-m", "apps.worker.main"]
+    environment: *db
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  pgdata:
